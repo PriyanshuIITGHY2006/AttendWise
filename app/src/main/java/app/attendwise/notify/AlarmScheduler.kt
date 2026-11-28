@@ -11,6 +11,8 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import app.attendwise.R
+import app.attendwise.studio.CampusScene
 import app.attendwise.data.Derived
 import app.attendwise.data.toDomain
 import app.attendwise.domain.attendance.CourseStatus
@@ -109,6 +111,8 @@ object AlarmScheduler {
         val data = graph.repo.snapshot()
         val now = Now.of(LocalDateTime.now())
         val derived = Derived(data, now)
+        val settings = data.settings.toDomain()
+        if (settings.muted) return
         val voice = data.humor
         val id = (intent.getStringExtra("id") ?: return).hashCode()
         val day = LocalDate.ofEpochDay(intent.getLongExtra("day", 0))
@@ -119,23 +123,30 @@ object AlarmScheduler {
                 val code = data.code(key.courseId)
                 val room = occ.room?.let { " in $it" } ?: ""
                 if (intent.getStringExtra("type") == "reminder") {
+                    if (!settings.classReminders || occ.hasEnded(now)) return
                     if (occ.mark?.status == MarkStatus.ABSENT || occ.mark?.status?.isNeutral == true) return
                     val minutes = Duration.between(now.dateTime, occ.date.atTime(occ.start)).toMinutes().toInt().coerceAtLeast(0)
-                    Notifier.classReminder(context, id, "$code at ${occ.start}$room", Copy.classSoon(code, minutes, voice, key.toString()), key, occ.end)
+                    val underway = now.dateTime >= occ.date.atTime(occ.start).plusMinutes(1)
+                    val body = if (underway) "$code is in session until ${occ.end}." else Copy.classSoon(code, minutes, voice, key.toString())
+                    val art = if (underway) R.drawable.campus_in_session else CampusScene.upcoming(occ, minutes.toLong())
+                    Notifier.classReminder(context, id, "$code at ${occ.start}$room", body, key, occ.end, art)
                 } else {
-                    if (occ.mark != null) return
+                    if (!settings.markPrompts || occ.mark != null || !occ.hasEnded(now)) return
                     Notifier.markPrompt(context, id, "$code, ${occ.start}–${occ.end}", Copy.markPrompt(code, voice, key.toString()), key, occ.end)
                 }
             }
             "digest" -> {
                 val unmarked = derived.schedule.on(day).count { it.mark == null && it.hasEnded(now) }
-                if (unmarked > 0) Notifier.alert(context, id, Copy.digestTitle(voice), Copy.unmarked(unmarked, voice, day.toString()), "today")
+                if (settings.dailyDigest && unmarked > 0) Notifier.alert(context, id, Copy.digestTitle(voice), Copy.unmarked(unmarked, voice, day.toString()), "today", R.drawable.campus_backlog)
             }
             "planned" -> {
                 val skips = derived.schedule.on(day).filter { derived.isPlannedSkip(it) }
-                if (skips.isNotEmpty()) {
+                if (settings.plannedSkipReminders && skips.isNotEmpty()) {
                     val names = skips.map { data.code(it.courseId) }.distinct().joinToString(", ")
-                    Notifier.alert(context, id, "Planned skips tomorrow", Copy.plannedSkip(names, voice, day.toString()), "plan")
+                    val tomorrow = day == now.date.plusDays(1)
+                    val title = if (tomorrow) "Planned skips tomorrow" else "Planned skips · $day"
+                    val body = if (tomorrow) Copy.plannedSkip(names, voice, day.toString()) else "Your plan for $day: $names."
+                    Notifier.alert(context, id, title, body, "plan", R.drawable.campus_planned_skip)
                 }
             }
         }
@@ -153,8 +164,8 @@ object AlarmScheduler {
                 val code = derived.data.code(courseId)
                 Notifier.alert(
                     context, "threshold:$courseId".hashCode(), code,
-                    Copy.threshold(code, s.currentPercentFloor ?: 0, now == CourseStatus.AT_RISK, derived.data.humor, "$courseId${derived.now.date}"),
-                    "course/$courseId",
+                    Copy.courseAlert(code, s, derived.data.humor),
+                    "course/$courseId", CampusScene.course(s),
                 )
             }
             edit.putString(courseId, now.name)

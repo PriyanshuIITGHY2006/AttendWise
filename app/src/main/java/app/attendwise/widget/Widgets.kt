@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -12,11 +14,13 @@ import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.Image
+import androidx.glance.LocalSize
 import androidx.glance.ImageProvider
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.ActionCallback
@@ -41,6 +45,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import app.attendwise.studio.CampusScene
 import app.attendwise.R
 import app.attendwise.data.AppData
 import app.attendwise.data.Derived
@@ -96,11 +101,11 @@ private fun open(context: Context, route: String) = actionStartActivity(
 )
 
 @Composable
-private fun Card(context: Context, route: String, content: @Composable () -> Unit) {
+private fun Card(context: Context, route: String, padding: Dp = 14.dp, content: @Composable () -> Unit) {
     GlanceTheme {
         Box(
             modifier = GlanceModifier.fillMaxSize().cornerRadius(24.dp).background(GlanceTheme.colors.widgetBackground)
-                .padding(14.dp).clickable(open(context, route)),
+                .padding(padding).clickable(open(context, route)),
         ) { content() }
     }
 }
@@ -114,7 +119,23 @@ private fun Muted(text: String, size: Int = 12) =
     Text(text, style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = size.sp), maxLines = 2)
 
 @Composable
-private fun Empty(context: Context, text: String) = Card(context, "today") { Muted(text, 13) }
+private fun IllustratedTitle(text: String, art: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Image(ImageProvider(art), contentDescription = null, modifier = GlanceModifier.size(32.dp))
+        Spacer(GlanceModifier.width(4.dp))
+        Title(text)
+    }
+}
+
+@Composable
+private fun Empty(context: Context, text: String, art: Int = R.drawable.campus_blank_term) =
+    Card(context, "today") {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(ImageProvider(art), contentDescription = null, modifier = GlanceModifier.size(36.dp))
+            Spacer(GlanceModifier.width(4.dp))
+            Muted(text, 13)
+        }
+    }
 
 private fun statusLine(s: AttendanceStats): String = when {
     s.strictNoSkip -> "Never skip"
@@ -140,7 +161,7 @@ private fun TodayContent(context: Context, d: Derived) {
     Card(context, "today") {
         Column(modifier = GlanceModifier.fillMaxWidth()) {
             Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Title("Today")
+                IllustratedTitle("Today", CampusScene.today(d))
                 Spacer(GlanceModifier.width(8.dp))
                 val info = d.todayInfo
                 if (info is DayInfo.Swapped) Muted("${info.follows.name.lowercase().replaceFirstChar { it.uppercase() }} timetable")
@@ -148,7 +169,16 @@ private fun TodayContent(context: Context, d: Derived) {
             Spacer(GlanceModifier.height(6.dp))
             val rows = d.todayRemaining.take(3)
             if (rows.isEmpty()) {
-                Muted(if (d.today.isEmpty()) "No classes today." else "No classes left today.", 13)
+                val unmarked = d.today.count { it.hasEnded(d.now) && it.mark == null }
+                val summary = when {
+                    unmarked > 0 -> "$unmarked to mark today"
+                    d.today.isNotEmpty() && d.today.all { it.mark?.status == MarkStatus.CANCELLED } -> "Classes cancelled today."
+                    d.today.isNotEmpty() -> "All logged for today."
+                    d.todayInfo is DayInfo.NoClasses -> d.todayInfo.description ?: "No regular classes today."
+                    d.data.semester?.start?.isAfter(d.now.date) == true -> "Classes start ${d.data.semester?.start}."
+                    else -> "No classes today."
+                }
+                Muted(summary, 13)
             }
             rows.forEach { occ ->
                 Row(modifier = GlanceModifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -223,23 +253,42 @@ class MarkFromWidget : ActionCallback {
 // Next class ----------------------------------------------------------------------
 
 class NextClassWidget : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Responsive(setOf(DpSize(110.dp, 50.dp), DpSize(110.dp, 110.dp), DpSize(220.dp, 110.dp)))
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val d = Widgets.derived(context)
         provideContent {
             val next = d?.next
             if (d == null || next == null) {
-                Empty(context, "No more classes this semester.")
+                if (d == null) Empty(context, "Open AttendWise to set up your semester.", R.drawable.campus_signed_out)
+                else Empty(context, "No more classes scheduled.", CampusScene.today(d))
             } else {
                 val occ = next.occurrence
                 val stats = d.stats[occ.courseId]
-                Card(context, "course/${occ.courseId}") {
-                    Column {
-                        Muted(if (next.inProgress) "NOW" else "NEXT, ${countdown(next.startsIn, occ.date, d.now.date)}")
+                val size = LocalSize.current
+                val phase = if (next.inProgress) "In session" else countdown(next.startsIn, occ.date, d.now.date)
+                val whenLabel = when (occ.date) {
+                    d.now.date -> if (next.inProgress) "Now" else "Today"
+                    d.now.date.plusDays(1) -> "Tomorrow"
+                    else -> occ.date.format(java.time.format.DateTimeFormatter.ofPattern("d MMM"))
+                }
+                Card(context, "course/${occ.courseId}", padding = if (size.width < 220.dp || size.height < 100.dp) 6.dp else 10.dp) {
+                    if (size.height < 100.dp) {
+                        Muted("${d.data.code(occ.courseId)} · $whenLabel ${occ.start}" + (occ.room?.let { " · $it" } ?: ""), 13)
+                    } else Column {
+                        if (size.width >= 220.dp) {
+                            IllustratedTitle(phase, CampusScene.nextClass(next))
+                        } else {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Image(ImageProvider(CampusScene.nextClass(next)), contentDescription = null, modifier = GlanceModifier.size(24.dp))
+                                Spacer(GlanceModifier.width(4.dp))
+                                Muted(whenLabel)
+                            }
+                        }
                         Spacer(GlanceModifier.height(6.dp))
                         Text(d.data.code(occ.courseId), style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold))
                         Muted("${occ.start}" + (occ.room?.let { " in $it" } ?: ""), 13)
-                        Spacer(GlanceModifier.height(8.dp))
-                        if (stats != null) {
+                        if (size.width >= 220.dp && stats != null) {
                             val skippable = !stats.strictNoSkip && stats.safeSkipsLeft > 0 && !stats.belowThreshold
                             Text(
                                 if (skippable) "Safe to skip" else "Don't skip",
@@ -275,7 +324,7 @@ class CourseRingWidget : GlanceAppWidget() {
                 val s = d.stats.getValue(courseId)
                 Card(context, "course/$courseId") {
                     Column(modifier = GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically) {
-                        Text(d.data.code(courseId), style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Bold))
+                        IllustratedTitle(d.data.code(courseId), CampusScene.course(s))
                         Text(
                             s.currentPercentFloor?.let { "$it%" } ?: "—",
                             style = TextStyle(color = fg(s.status), fontSize = 34.sp, fontWeight = FontWeight.Bold),
@@ -296,9 +345,8 @@ class BunkWidget : GlanceAppWidget() {
         provideContent {
             Card(context, "plan") {
                 Row(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = GlanceModifier.size(40.dp).cornerRadius(12.dp).background(GlanceTheme.colors.primary), contentAlignment = Alignment.Center) {
-                        Image(ImageProvider(R.drawable.ic_plan), contentDescription = null, colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimary))
-                    }
+                    Image(ImageProvider(d?.let(CampusScene::today) ?: R.drawable.campus_signed_out),
+                        contentDescription = null, modifier = GlanceModifier.size(40.dp))
                     Spacer(GlanceModifier.width(10.dp))
                     Column {
                         Text("CAN I BUNK TODAY?", style = TextStyle(color = GlanceTheme.colors.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold))
@@ -322,10 +370,11 @@ class DangerWidget : GlanceAppWidget() {
         provideContent {
             Card(context, "courses") {
                 Column(modifier = GlanceModifier.fillMaxWidth()) {
-                    Title("Needs attention")
+                    IllustratedTitle("Needs attention", d?.danger?.firstOrNull()?.second?.let(CampusScene::course)
+                        ?: if (d == null || d.stats.isEmpty()) R.drawable.campus_blank_term else R.drawable.campus_on_target)
                     Spacer(GlanceModifier.height(6.dp))
                     val list = d?.danger.orEmpty().take(3)
-                    if (list.isEmpty()) Muted(if (d == null) "Open AttendWise to set up your semester." else "All courses are safe. Suspiciously well-behaved.", 13)
+                    if (list.isEmpty()) Muted(if (d == null || d.stats.isEmpty()) "Add courses in AttendWise." else "No course alerts.", 13)
                     list.forEach { (courseId, s) -> DangerRow(d!!.data, courseId, s) }
                 }
             }

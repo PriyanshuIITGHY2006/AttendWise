@@ -1,5 +1,6 @@
 package app.attendwise.notify
 
+import app.attendwise.domain.attendance.AttendanceStats
 import app.attendwise.domain.planner.TodayVerdict
 
 /**
@@ -15,47 +16,41 @@ object Copy {
         return variants[Math.floorMod(hash, variants.size)]
     }
 
-    fun classSoon(course: String, minutes: Int, voice: String, seed: String): String = when (voice) {
-        "plain" -> if (minutes <= 0) "$course starts now." else "$course starts in $minutes min."
-        "kuchupuchu" -> pick(
-            listOf(
-                "Kuchupuchu tum kaha ho?? $course $minutes min me start ho raha hai 🥺",
-                "Oye kuchupuchu 👀 $course start hone wala hai, sirf $minutes min bache. Chalo chalo!",
-                "Meri jaan $course $minutes min me shuru 💕 kuchupuchu late mat hona",
-                "$course $minutes min me 😤 kuchupuchu bed chhodo, mujhe nahi",
-                "Psst kuchupuchu 🤫 $course $minutes min door hai. Bhaago!",
-            ),
-            seed,
-        )
-        else -> pick(
-            listOf(
-                "$course starts in $minutes min. Bed is not a lecture hall, unfortunately.",
-                "$minutes minutes to $course. Time to pretend you did the reading.",
-                "$course in $minutes. Moving. Now. Not later.",
-                "T-minus $minutes min to $course. This is not a drill.",
-            ),
-            seed,
-        )
+    fun classSoon(course: String, minutes: Int, voice: String, seed: String): String {
+        if (minutes <= 0) return when (voice) {
+            "kuchupuchu" -> "$course ab shuru ho raha hai."
+            else -> "$course starts now."
+        }
+        return when (voice) {
+            "plain" -> "$course starts in $minutes min."
+            "kuchupuchu" -> pick(listOf("$minutes min mein $course. Chalein?", "$course ke liye $minutes min hain."), seed)
+            else -> pick(listOf("$course in $minutes min. Ting checked the clock.", "$minutes min to $course. Your chair awaits."), seed)
+        }
     }
 
     fun markPrompt(course: String, voice: String, seed: String): String = when (voice) {
         "plain" -> "$course just ended. Were you there?"
-        "kuchupuchu" -> pick(
-            listOf(
-                "Kuchupuchu $course khatam 🥺 gaye the na?",
-                "$course over kuchupuchu 👀 present ya bunk?",
-                "Kuchupuchu sach batao 🫣 $course attend kiya?",
-            ),
-            seed,
-        )
-        else -> pick(
-            listOf(
-                "$course just ended. Were you there, or there in spirit?",
-                "$course is over. Present, or a very convincing absence?",
-                "Roll call for $course. Be honest, the app can take it.",
-            ),
-            seed,
-        )
+        "kuchupuchu" -> pick(listOf("$course khatam. Gaye the? Ek tap mein mark kar lo.", "$course ka register khula hai. Present ya absent?"), seed)
+        else -> pick(listOf("Roll call, after the fact. How did $course go?", "Folio left one box open for $course. Were you there?"), seed)
+    }
+
+    fun courseAlert(code: String, stats: AttendanceStats, voice: String): String {
+        val count = stats.counts
+        val fraction = "$code: ${count.attended}/${count.marked} attended. Target ${stats.thresholdPercent}%."
+        val needed = stats.recoveryClasses
+        val future = count.remaining - count.unmarkedPast
+        val next = when {
+            stats.strictNoSkip -> "Never skip is enabled for this course."
+            stats.belowThreshold && needed != null && needed <= future -> when (voice) {
+                "kuchupuchu" -> "Target ke liye agle $needed attend karo."
+                "roast" -> "Folio did the maths: attend the next $needed."
+                else -> "Attend the next $needed to reach the target."
+            }
+            stats.belowThreshold -> "Review the remaining classes and outstanding marks."
+            stats.overBudget > 0 -> "Review the absences in your plan."
+            else -> "No safe skips left."
+        }
+        return "$fraction $next"
     }
 
     fun threshold(course: String, percent: Int, atRisk: Boolean, voice: String, seed: String): String = when (voice) {
@@ -118,8 +113,8 @@ object Copy {
             )
             else -> pick(
                 listOf(
-                    "$count $n still unmarked. Schrödinger's attendance.",
-                    "$count unmarked $n sitting there. The app is assuming the worst about your day.",
+                    "$count $n still unmarked. Folio counted twice.",
+                    "$count unmarked $n sitting there. The register is still open.",
                     "Your attendance has $count unsolved mysteries. Handle it.",
                 ),
                 seed,

@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.graphics.BitmapFactory
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -61,9 +62,10 @@ object Notifier {
         return PendingIntent.getBroadcast(context, code, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
-    private fun base(context: Context, channel: String, title: String, text: String) =
+    private fun base(context: Context, channel: String, title: String, text: String, art: Int) =
         NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_notify)
+            .setLargeIcon(BitmapFactory.decodeResource(context.resources, art))
             .setColor(0xFF2463EB.toInt())
             .setContentTitle(title)
             .setContentText(text)
@@ -79,10 +81,10 @@ object Notifier {
         }
     }
 
-    fun classReminder(context: Context, id: Int, title: String, text: String, key: ClassKey, end: LocalTime) {
+    fun classReminder(context: Context, id: Int, title: String, text: String, key: ClassKey, end: LocalTime, art: Int) {
         post(
             context, id,
-            base(context, CH_CLASSES, title, text)
+            base(context, CH_CLASSES, title, text, art)
                 .setContentIntent(openApp(context, "today"))
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setTimeoutAfter(30 * 60 * 1000L)
@@ -93,7 +95,7 @@ object Notifier {
     fun markPrompt(context: Context, id: Int, title: String, text: String, key: ClassKey, end: LocalTime) {
         post(
             context, id,
-            base(context, CH_MARKS, title, text)
+            base(context, CH_MARKS, title, text, R.drawable.campus_mark_due)
                 .setContentIntent(openApp(context, "today"))
                 .addAction(0, "Present", markAction(context, id, key, end, MarkStatus.PRESENT))
                 .addAction(0, "Absent", markAction(context, id, key, end, MarkStatus.ABSENT))
@@ -101,8 +103,8 @@ object Notifier {
         )
     }
 
-    fun alert(context: Context, id: Int, title: String, text: String, route: String?) {
-        post(context, id, base(context, CH_ALERTS, title, text).setContentIntent(openApp(context, route)))
+    fun alert(context: Context, id: Int, title: String, text: String, route: String?, art: Int) {
+        post(context, id, base(context, CH_ALERTS, title, text, art).setContentIntent(openApp(context, route)))
     }
 
     fun cancel(context: Context, id: Int) = NotificationManagerCompat.from(context).cancel(id)
