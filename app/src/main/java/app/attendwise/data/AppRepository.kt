@@ -180,20 +180,6 @@ class AppRepository(
         if (dao.notificationSettingsNow() == null) dao.upsertSettings(NotificationSettingsEntity(userId = id, dirty = true, version = stamp()))
     }
 
-    // Semesters ------------------------------------------------------------------
-
-    suspend fun saveSemester(entity: SemesterEntity): String {
-        db.withTransaction {
-            if (entity.isActive) {
-                dao.semestersNow().filter { it.isActive && it.id != entity.id }
-                    .forEach { dao.upsertSemesters(listOf(it.copy(isActive = false, dirty = true, version = stamp()))) }
-            }
-            dao.upsertSemesters(listOf(entity.copy(dirty = true, version = stamp())))
-        }
-        onWrite()
-        return entity.id
-    }
-
     // Courses and timetable ----------------------------------------------------------
 
     /**

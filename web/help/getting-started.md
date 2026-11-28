@@ -18,7 +18,7 @@ Open the app and sign in with **Continue with Google**, or use your name, email 
 The app walks you through setup the first time.
 
 1. **About you.** Enter your name. Turn on **First-year UG** if you follow the first-year-only day swaps.
-2. **Your semester.** Give it a name, for example Winter 2027, and set the start and end dates. Add the mid-semester dates too if you have half-semester courses.
+2. **Your semester.** Review the institute semester, teaching dates and mid-semester exam dates. The administrator sets these for everyone.
 3. **Your courses.** Add each course with a code and a name, then its weekly class times. Tap **Finish setup** when you are done.
 
 ## Setting up a course

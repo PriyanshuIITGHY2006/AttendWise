@@ -10,7 +10,6 @@ import app.attendwise.data.Update
 import app.attendwise.data.UpdateChecker
 import app.attendwise.data.db.CourseEntity
 import app.attendwise.data.db.NotificationSettingsEntity
-import app.attendwise.data.db.SemesterEntity
 import app.attendwise.data.db.SlotEntity
 import app.attendwise.data.remote.SignUpResult
 import app.attendwise.domain.model.ClassKey
@@ -276,11 +275,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun saveSettings(update: (NotificationSettingsEntity) -> NotificationSettingsEntity) = viewModelScope.launch {
         graph.repo.saveSettings(update)
-    }
-
-    fun saveSemester(entity: SemesterEntity, after: () -> Unit = {}) = viewModelScope.launch {
-        graph.repo.saveSemester(entity)
-        after()
     }
 
     fun saveCourse(course: CourseEntity, save: List<SlotEntity>, delete: List<String>, after: () -> Unit = {}) = viewModelScope.launch {

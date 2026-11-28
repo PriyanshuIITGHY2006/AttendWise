@@ -30,7 +30,6 @@ export interface Store {
   applyPlan: (selection: Set<string>, allowOverBudget: boolean) => void
   undoPlan: (planId: string) => void
   saveProfile: (patch: { fullName?: string | null; firstYear?: boolean; humor?: ProfileRow['humor_level']; avatar?: string | null }) => void
-  saveSemester: (row: SemesterRow) => Promise<boolean>
   saveCourse: (course: CourseRow, slotsToSave: SlotRow[], slotIdsToDelete: string[]) => Promise<boolean>
   setArchived: (courseId: string, archived: boolean) => void
   deleteCourse: (courseId: string) => Promise<void>
@@ -246,20 +245,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         avatar: 'avatar' in patch ? patch.avatar : cur?.avatar ?? null,
       }
       void commit((r) => ({ ...r, profile: row }), () => write('profiles', [row], 'id'))
-    },
-
-    saveSemester: async (row) => {
-      if (!userId) return false
-      const others = rawRef.current.semesters.filter((s) => s.is_active && s.id !== row.id).map((s) => ({ ...s, is_active: false }))
-      setRaw((r) => ({ ...r, semesters: [...r.semesters.filter((s) => s.id !== row.id && !others.some((o) => o.id === s.id)), ...others, row] }))
-      try {
-        await write('semesters', [...others, row].map((s) => ({ ...s, user_id: userId })), 'id')
-        return true
-      } catch (e) {
-        say(`Couldn't save: ${(e as Error).message}`)
-        void reload()
-        return false
-      }
     },
 
     saveCourse: async (course, slotsToSave, slotIdsToDelete) => {
