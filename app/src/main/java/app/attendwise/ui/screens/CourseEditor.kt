@@ -215,7 +215,7 @@ fun CourseEditor(vm: AppViewModel, semester: SemesterEntity, existingCount: Int,
             }
         }
         if (term != Term.FULL && (semester.midStartDay == null || semester.midEndDay == null)) {
-            Text("Add mid-semester exam dates to your semester so half-semester courses split correctly.", color = status.tightFg, style = MaterialTheme.typography.bodySmall)
+            Text("Ask the administrator to add mid-semester exam dates for half-semester courses.", color = status.tightFg, style = MaterialTheme.typography.bodySmall)
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -35,22 +35,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import app.attendwise.data.AppRepository
 import app.attendwise.data.db.SemesterEntity
-import app.attendwise.domain.model.Semester
-import app.attendwise.domain.validation.Issue
-import app.attendwise.domain.validation.Validation
 import app.attendwise.ui.AppViewModel
 import app.attendwise.ui.components.CourseDot
-import app.attendwise.ui.components.DateField
-import app.attendwise.ui.theme.LocalStatusColors
 import java.time.LocalDate
 
 @Composable
 fun OnboardingScreen(vm: AppViewModel) {
     val derived by vm.derived.collectAsState()
     val data = derived?.data ?: return
-    var step by rememberSaveable { mutableStateOf(if (data.semesterEntity != null) 2 else 0) }
+    var step by rememberSaveable { mutableStateOf(0) }
     var addingCourse by rememberSaveable { mutableStateOf(false) }
 
     Column(
@@ -78,7 +72,12 @@ fun OnboardingScreen(vm: AppViewModel) {
             }
             1 -> {
                 StepTitle("Step 2 of 3", "Your semester")
-                SemesterForm(existing = data.semesterEntity, onSave = { entity -> vm.saveSemester(entity) { step = 2 } }, saveLabel = "Next")
+                SemesterDetails(data.semesterEntity)
+                if (data.semesterEntity == null) {
+                    OutlinedButton(onClick = { vm.syncNow() }) { Text("Refresh") }
+                } else {
+                    Button(onClick = { step = 2 }) { Text("Next") }
+                }
             }
             else -> {
                 val semester = data.semesterEntity
@@ -101,7 +100,7 @@ fun OnboardingScreen(vm: AppViewModel) {
                         onClick = { vm.finishOnboarding() }, enabled = data.courses.isNotEmpty(),
                         modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp),
                     ) { Text("Finish setup", fontWeight = FontWeight.SemiBold) }
-                    OutlinedButton(onClick = { step = 1 }, modifier = Modifier.fillMaxWidth()) { Text("Change semester dates") }
+                    OutlinedButton(onClick = { step = 1 }, modifier = Modifier.fillMaxWidth()) { Text("View semester dates") }
                 }
             }
         }
@@ -135,79 +134,16 @@ fun ToggleRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boo
     }
 }
 
-/** Known semesters, used to pre-fill the form. */
-private fun suggestion(today: LocalDate): SemesterEntity? {
-    val monsoonEnd = LocalDate.of(2026, 11, 12)
-    return if (!today.isAfter(monsoonEnd)) {
-        SemesterEntity(
-            id = "", name = "Monsoon 2026",
-            startDay = LocalDate.of(2026, 7, 23).toEpochDay(), endDay = monsoonEnd.toEpochDay(),
-            midStartDay = LocalDate.of(2026, 9, 13).toEpochDay(), midEndDay = LocalDate.of(2026, 9, 20).toEpochDay(),
-            isActive = true,
-        )
-    } else {
-        null
-    }
-}
-
 @Composable
-fun SemesterForm(existing: SemesterEntity?, onSave: (SemesterEntity) -> Unit, saveLabel: String = "Save") {
-    val today = LocalDate.now()
-    val seed = existing ?: suggestion(today)
-    var name by remember { mutableStateOf(seed?.name ?: "") }
-    var start by remember { mutableStateOf(seed?.startDay?.let(LocalDate::ofEpochDay) ?: today) }
-    var end by remember { mutableStateOf(seed?.endDay?.let(LocalDate::ofEpochDay) ?: today.plusWeeks(16)) }
-    var hasMid by remember { mutableStateOf(seed?.midStartDay != null) }
-    var midStart by remember { mutableStateOf(seed?.midStartDay?.let(LocalDate::ofEpochDay)) }
-    var midEnd by remember { mutableStateOf(seed?.midEndDay?.let(LocalDate::ofEpochDay)) }
-    val status = LocalStatusColors.current
-
-    val issues = Validation.semester(Semester(name, start, end, if (hasMid) midStart else null, if (hasMid) midEnd else null)) +
-        (if (name.isBlank()) setOf(Issue.COURSE_NAME_BLANK) else emptySet())
-
-    OutlinedTextField(name, { name = it.take(80) }, label = { Text("Name, e.g. Winter 2027") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        DateField("Classes start", start, { start = it }, Modifier.weight(1f))
-        DateField("Classes end", end, { end = it }, Modifier.weight(1f))
+fun SemesterDetails(semester: SemesterEntity?) {
+    if (semester == null) {
+        Text("Connect and refresh to load the institute semester.")
+        return
     }
-    ToggleRow("Mid-semester exams", "Needed for half-semester courses; no classes those days.", hasMid) { hasMid = it }
-    if (hasMid) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            DateField("Exams start", midStart, { midStart = it }, Modifier.weight(1f))
-            DateField("Exams end", midEnd, { midEnd = it }, Modifier.weight(1f))
-        }
-    }
-    if (start.isBefore(today)) {
-        Text(
-            "Already under way? Past classes will show as unmarked. Mark them in bulk from Today, or set the start to today.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-    issues.firstOrNull()?.let { issue ->
-        Text(
-            when (issue) {
-                Issue.SEMESTER_ENDS_BEFORE_START -> "The end date must be after the start."
-                Issue.MID_SEM_INCOMPLETE -> "Pick both exam dates."
-                Issue.MID_SEM_REVERSED -> "Exam end must be after exam start."
-                Issue.MID_SEM_OUTSIDE_SEMESTER -> "Exams must fall inside the semester."
-                else -> "Give the semester a name."
-            },
-            color = status.riskFg, style = MaterialTheme.typography.bodySmall,
-        )
-    }
-    Button(
-        enabled = issues.isEmpty(),
-        onClick = {
-            onSave(
-                SemesterEntity(
-                    id = existing?.id ?: AppRepository.newId(), name = name.trim(),
-                    startDay = start.toEpochDay(), endDay = end.toEpochDay(),
-                    midStartDay = if (hasMid) midStart?.toEpochDay() else null,
-                    midEndDay = if (hasMid) midEnd?.toEpochDay() else null,
-                    isActive = true,
-                ),
-            )
-        },
-        modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp),
-    ) { Text(saveLabel, fontWeight = FontWeight.SemiBold) }
+    Text(semester.name, style = MaterialTheme.typography.titleMedium)
+    Text("Classes: ${LocalDate.ofEpochDay(semester.startDay)} – ${LocalDate.ofEpochDay(semester.endDay)}")
+    val start = semester.midStartDay
+    val end = semester.midEndDay
+    if (start != null && end != null) Text("Mid-semester exams: ${LocalDate.ofEpochDay(start)} – ${LocalDate.ofEpochDay(end)}")
+    Text("Semester dates are set by the institute.")
 }

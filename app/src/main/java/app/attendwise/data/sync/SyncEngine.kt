@@ -57,8 +57,12 @@ class SyncEngine(
         val userId = api.userId ?: return Result.failure(IllegalStateException("Not signed in"))
         _state.value = _state.value.copy(running = true, lastError = null)
         val result = runCatching {
-            push(userId)
+            val heldCourses = reconcileLegacySemesters()
+            push(userId, heldCourses)
             pull()
+            check(heldCourses.isEmpty()) {
+                "An offline course belongs to an unrecognised semester. Its data is saved on this phone. Contact the administrator before signing out."
+            }
             prefs.edit().putBoolean("pulled_once", true).putLong("last_success", System.currentTimeMillis()).apply()
         }
         _state.value = SyncState(
@@ -79,24 +83,53 @@ class SyncEngine(
         _state.value = SyncState()
     }
 
-    private suspend fun push(userId: String) {
-        dao.dirtySemesters().let { rows ->
-            api.upsert("semesters", rows.map { it.toJson(userId) }, "id")
-            rows.forEach { dao.cleanSemester(it.id, it.version) }
+    /** Older app versions could save semester edits offline. Resolve the parent before pushing its courses. */
+    private suspend fun reconcileLegacySemesters(): Set<String> {
+        val pending = dao.dirtySemesters()
+        if (pending.isEmpty()) return emptySet()
+        val held = mutableSetOf<String>()
+        for (local in pending) {
+            val byId = api.select("semesters", mapOf("id" to "eq.${local.id}")).singleOrNull()
+            if (byId != null) {
+                dao.upsertSemesters(listOf(semesterFrom(byId.jsonObject)))
+                continue
+            }
+            val matching = api.select("semesters", mapOf(
+                "start_date" to "eq.${dayToIso(local.startDay)}",
+                "end_date" to "eq.${dayToIso(local.endDay)}",
+                "deleted_at" to "is.null",
+            )).singleOrNull()?.let { semesterFrom(it.jsonObject) }
+            db.withTransaction {
+                val courses = dao.dirtyCourses().filter { it.semesterId == local.id }
+                if (matching == null && courses.isNotEmpty()) {
+                    held.addAll(courses.map { it.id })
+                    dao.upsertSemesters(listOf(local.copy(isActive = false)))
+                } else {
+                    if (matching != null) {
+                        dao.upsertSemesters(listOf(matching))
+                        dao.upsertCourses(courses.map { it.copy(semesterId = matching.id) })
+                    }
+                    dao.upsertSemesters(listOf(local.copy(isActive = false, deleted = true, dirty = false)))
+                }
+            }
         }
-        dao.dirtyCourses().let { rows ->
+        return held
+    }
+
+    private suspend fun push(userId: String, heldCourses: Set<String>) {
+        dao.dirtyCourses().filterNot { it.id in heldCourses }.let { rows ->
             api.upsert("courses", rows.map { it.toJson(userId) }, "id")
             rows.forEach { dao.cleanCourse(it.id, it.version) }
         }
-        dao.dirtySlots().let { rows ->
+        dao.dirtySlots().filterNot { it.courseId in heldCourses }.let { rows ->
             api.upsert("timetable_slots", rows.map { it.toJson(userId) }, "id")
             rows.forEach { dao.cleanSlot(it.id, it.version) }
         }
-        dao.dirtyExtras().let { rows ->
+        dao.dirtyExtras().filterNot { it.courseId in heldCourses }.let { rows ->
             api.upsert("extra_classes", rows.map { it.toJson(userId) }, "id")
             rows.forEach { dao.cleanExtra(it.id, it.version) }
         }
-        dao.dirtyMarks().chunked(500).forEach { rows ->
+        dao.dirtyMarks().filterNot { it.courseId in heldCourses }.chunked(500).forEach { rows ->
             api.upsert("marks", rows.map { it.toJson(userId) }, "user_id,course_id,date,start_time")
             rows.forEach { dao.cleanMark(it.courseId, it.day, it.startSec, it.version) }
         }

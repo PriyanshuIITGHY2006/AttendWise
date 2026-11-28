@@ -56,7 +56,7 @@ import app.attendwise.ui.screens.LoadingScreen
 import app.attendwise.ui.screens.OnboardingScreen
 import app.attendwise.ui.screens.PlanScreen
 import app.attendwise.ui.screens.ProfileScreen
-import app.attendwise.ui.screens.SemesterForm
+import app.attendwise.ui.screens.SemesterDetails
 import app.attendwise.ui.screens.ReportScreen
 import app.attendwise.ui.screens.SettingsScreen
 import app.attendwise.ui.screens.StepTitle
@@ -237,7 +237,7 @@ private fun MainScaffold(vm: AppViewModel, snackbar: SnackbarHostState, pendingR
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     StepTitle("Settings", "Semester")
-                    SemesterForm(existing = d.data.semesterEntity, onSave = { vm.saveSemester(it) { nav.popBackStack() } })
+                    SemesterDetails(d.data.semesterEntity)
                 }
             }
         }

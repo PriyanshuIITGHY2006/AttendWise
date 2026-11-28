@@ -170,7 +170,7 @@ export function CourseEditor({ courseId, onDone, onCancel }: { courseId: string 
       </div>
 
       <div className="field"><span>Runs for</span><Segmented value={term} options={terms} onChange={setTerm} /></div>
-      {term !== 'full' && (!semester.mid_sem_start || !semester.mid_sem_end) && <span className="small" style={{ color: 'var(--tight)' }}>Add mid-semester exam dates to your semester so half-semester courses split correctly.</span>}
+      {term !== 'full' && (!semester.mid_sem_start || !semester.mid_sem_end) && <span className="small" style={{ color: 'var(--tight)' }}>Ask the administrator to add mid-semester exam dates for half-semester courses.</span>}
       <Toggle title="Never skip" subtitle="Labs and strict profs" checked={strict} onChange={setStrict} />
 
       <h2 className="title">Slot</h2>

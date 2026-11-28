@@ -4,7 +4,7 @@ import { thresholdPreview } from '../../copy'
 import { useStore } from '../../data/store'
 import { Icon } from '../Icon'
 import { Avatar, BadgeArt, Dialog, Flame, Panel, Segmented, Toggle } from '../common'
-import { SemesterForm } from './Onboarding'
+import { SemesterDetails } from './Onboarding'
 
 function useIdentity() {
   const s = useStore()
@@ -189,7 +189,7 @@ export function Settings({ go }: { go: (route: string) => void }) {
       )}
       {semester && (
         <Dialog title="Semester" onClose={() => setSemester(false)}>
-          <SemesterForm existing={d.data.semesterRow} onSave={async (row) => { if (await s.saveSemester(row)) setSemester(false) }} />
+          <SemesterDetails semester={d.data.semesterRow} />
         </Dialog>
       )}
     </div>
