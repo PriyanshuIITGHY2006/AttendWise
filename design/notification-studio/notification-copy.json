@@ -1,0 +1,308 @@
+[
+  {
+    "state": "first-bell",
+    "kind": "First class",
+    "voice": "Plain",
+    "title": "EE 203 at 08:00",
+    "body": "EEE 201 · Your first class today.",
+    "actions": [
+      "Open today"
+    ]
+  },
+  {
+    "state": "first-bell",
+    "kind": "First class",
+    "voice": "Dry",
+    "title": "EE 203 at 08:00",
+    "body": "First bell. EEE 201 has your 08:00.",
+    "actions": [
+      "Open today"
+    ]
+  },
+  {
+    "state": "first-bell",
+    "kind": "First class",
+    "voice": "Warm",
+    "title": "EE 203 at 08:00",
+    "body": "Morning. Your first stop is EEE 201.",
+    "actions": [
+      "Open today"
+    ]
+  },
+  {
+    "state": "ten-minutes",
+    "kind": "Class reminder",
+    "voice": "Plain",
+    "title": "EE 203 in 10 min",
+    "body": "09:00 · EEE 201.",
+    "actions": [
+      "Open today"
+    ]
+  },
+  {
+    "state": "ten-minutes",
+    "kind": "Class reminder",
+    "voice": "Dry",
+    "title": "EE 203 in 10 min",
+    "body": "Ten minutes. Your chair is in EEE 201.",
+    "actions": [
+      "Open today"
+    ]
+  },
+  {
+    "state": "ten-minutes",
+    "kind": "Class reminder",
+    "voice": "Warm",
+    "title": "EE 203 in 10 min",
+    "body": "A little head start. EEE 201 at 09:00.",
+    "actions": [
+      "Open today"
+    ]
+  },
+  {
+    "state": "extra-lab",
+    "kind": "Extra class",
+    "voice": "Plain",
+    "title": "Extra EE lab at 14:00",
+    "body": "Lab 3 · Added to today’s timetable.",
+    "actions": [
+      "Open today"
+    ]
+  },
+  {
+    "state": "extra-lab",
+    "kind": "Extra class",
+    "voice": "Dry",
+    "title": "Extra EE lab at 14:00",
+    "body": "Plot twist in Lab 3. Extra EE lab at 14:00.",
+    "actions": [
+      "Open today"
+    ]
+  },
+  {
+    "state": "extra-lab",
+    "kind": "Extra class",
+    "voice": "Warm",
+    "title": "Extra EE lab at 14:00",
+    "body": "One extra stop today. Lab 3 at 14:00.",
+    "actions": [
+      "Open today"
+    ]
+  },
+  {
+    "state": "mark-due",
+    "kind": "Mark prompt",
+    "voice": "Plain",
+    "title": "EE 203 just ended",
+    "body": "09:00–10:00 · How should we mark it?",
+    "actions": [
+      "Present",
+      "Absent",
+      "Cancelled"
+    ]
+  },
+  {
+    "state": "mark-due",
+    "kind": "Mark prompt",
+    "voice": "Dry",
+    "title": "EE 203 just ended",
+    "body": "Roll call, after the fact. How did EE 203 go?",
+    "actions": [
+      "Present",
+      "Absent",
+      "Cancelled"
+    ]
+  },
+  {
+    "state": "mark-due",
+    "kind": "Mark prompt",
+    "voice": "Warm",
+    "title": "EE 203 just ended",
+    "body": "One tap for your 09:00 class. Were you there?",
+    "actions": [
+      "Present",
+      "Absent",
+      "Cancelled"
+    ]
+  },
+  {
+    "state": "backlog",
+    "kind": "Evening digest",
+    "voice": "Plain",
+    "title": "3 classes to mark",
+    "body": "Today’s attendance is waiting for your review.",
+    "actions": [
+      "Review marks"
+    ]
+  },
+  {
+    "state": "backlog",
+    "kind": "Evening digest",
+    "voice": "Dry",
+    "title": "3 classes to mark",
+    "body": "Three empty boxes. Folio counted twice.",
+    "actions": [
+      "Review marks"
+    ]
+  },
+  {
+    "state": "backlog",
+    "kind": "Evening digest",
+    "voice": "Warm",
+    "title": "3 classes to mark",
+    "body": "Three classes left to log. Take them one at a time.",
+    "actions": [
+      "Review marks"
+    ]
+  },
+  {
+    "state": "planned-skip",
+    "kind": "Plan reminder",
+    "voice": "Plain",
+    "title": "Tomorrow’s MA 201",
+    "body": "10:00 · You planned to skip this class.",
+    "actions": [
+      "Review plan"
+    ]
+  },
+  {
+    "state": "planned-skip",
+    "kind": "Plan reminder",
+    "voice": "Dry",
+    "title": "Tomorrow’s MA 201",
+    "body": "Past you left a note: skip MA 201 at 10:00.",
+    "actions": [
+      "Review plan"
+    ]
+  },
+  {
+    "state": "planned-skip",
+    "kind": "Plan reminder",
+    "voice": "Warm",
+    "title": "Tomorrow’s MA 201",
+    "body": "Your 10:00 MA 201 skip is pencilled in.",
+    "actions": [
+      "Review plan"
+    ]
+  },
+  {
+    "state": "one-away",
+    "kind": "Threshold alert",
+    "voice": "Plain",
+    "title": "EE 203 is below 75%",
+    "body": "11 of 15 attended. One more present reaches 75%.",
+    "actions": [
+      "View course"
+    ]
+  },
+  {
+    "state": "one-away",
+    "kind": "Threshold alert",
+    "voice": "Dry",
+    "title": "EE 203 is below 75%",
+    "body": "One class does it: 12 of 16 is exactly 75%.",
+    "actions": [
+      "View course"
+    ]
+  },
+  {
+    "state": "one-away",
+    "kind": "Threshold alert",
+    "voice": "Warm",
+    "title": "EE 203 is below 75%",
+    "body": "You’re one attended class away from 75%.",
+    "actions": [
+      "View course"
+    ]
+  },
+  {
+    "state": "needs-recovery",
+    "kind": "Threshold alert",
+    "voice": "Plain",
+    "title": "EE 203 needs 2 attends",
+    "body": "10 of 14 attended. Two straight attends reach 75%.",
+    "actions": [
+      "View course"
+    ]
+  },
+  {
+    "state": "needs-recovery",
+    "kind": "Threshold alert",
+    "voice": "Dry",
+    "title": "EE 203 needs 2 attends",
+    "body": "The arithmetic says two. Two attends reach 75%.",
+    "actions": [
+      "View course"
+    ]
+  },
+  {
+    "state": "needs-recovery",
+    "kind": "Threshold alert",
+    "voice": "Warm",
+    "title": "EE 203 needs 2 attends",
+    "body": "Two consecutive attends can bring you back to 75%.",
+    "actions": [
+      "View course"
+    ]
+  },
+  {
+    "state": "thin-margin",
+    "kind": "Threshold alert",
+    "voice": "Plain",
+    "title": "EE 203 is at 75%",
+    "body": "15 of 20 attended. One absence puts you below target.",
+    "actions": [
+      "View course"
+    ]
+  },
+  {
+    "state": "thin-margin",
+    "kind": "Threshold alert",
+    "voice": "Dry",
+    "title": "EE 203 is at 75%",
+    "body": "Exactly on the line. The next absence tips it.",
+    "actions": [
+      "View course"
+    ]
+  },
+  {
+    "state": "thin-margin",
+    "kind": "Threshold alert",
+    "voice": "Warm",
+    "title": "EE 203 is at 75%",
+    "body": "You’re on target. Your next class matters.",
+    "actions": [
+      "View course"
+    ]
+  },
+  {
+    "state": "day-done",
+    "kind": "Optional positive digest",
+    "voice": "Plain",
+    "title": "All 3 classes logged",
+    "body": "Your attendance is up to date for today.",
+    "actions": [
+      "View today"
+    ]
+  },
+  {
+    "state": "day-done",
+    "kind": "Optional positive digest",
+    "voice": "Dry",
+    "title": "All 3 classes logged",
+    "body": "Folio has officially run out of boxes.",
+    "actions": [
+      "View today"
+    ]
+  },
+  {
+    "state": "day-done",
+    "kind": "Optional positive digest",
+    "voice": "Warm",
+    "title": "All 3 classes logged",
+    "body": "That’s all three. Put the register away.",
+    "actions": [
+      "View today"
+    ]
+  }
+]
