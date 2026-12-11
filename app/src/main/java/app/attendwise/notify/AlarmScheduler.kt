@@ -11,8 +11,8 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import app.attendwise.R
-import app.attendwise.studio.CampusScene
+import app.attendwise.studio.WidgetArt
+import app.attendwise.studio.WidgetArt.resolve
 import app.attendwise.data.Derived
 import app.attendwise.data.toDomain
 import app.attendwise.domain.attendance.CourseStatus
@@ -128,7 +128,7 @@ object AlarmScheduler {
                     val minutes = Duration.between(now.dateTime, occ.date.atTime(occ.start)).toMinutes().toInt().coerceAtLeast(0)
                     val underway = now.dateTime >= occ.date.atTime(occ.start).plusMinutes(1)
                     val body = if (underway) "$code is in session until ${occ.end}." else Copy.classSoon(code, minutes, voice, key.toString())
-                    val art = if (underway) R.drawable.campus_in_session else CampusScene.upcoming(occ, minutes.toLong())
+                    val art = (if (underway) WidgetArt.nextClassInSession() else WidgetArt.upcoming(occ, minutes.toLong())).resolve(context)
                     Notifier.classReminder(context, id, "$code at ${occ.start}$room", body, key, occ.end, art)
                 } else {
                     if (!settings.markPrompts || occ.mark != null || !occ.hasEnded(now)) return
@@ -137,7 +137,7 @@ object AlarmScheduler {
             }
             "digest" -> {
                 val unmarked = derived.schedule.on(day).count { it.mark == null && it.hasEnded(now) }
-                if (settings.dailyDigest && unmarked > 0) Notifier.alert(context, id, Copy.digestTitle(voice), Copy.unmarked(unmarked, voice, day.toString()), "today", R.drawable.campus_backlog)
+                if (settings.dailyDigest && unmarked > 0) Notifier.alert(context, id, Copy.digestTitle(voice), Copy.unmarked(unmarked, voice, day.toString()), "today", WidgetArt.backlog().resolve(context))
             }
             "planned" -> {
                 val skips = derived.schedule.on(day).filter { derived.isPlannedSkip(it) }
@@ -146,7 +146,7 @@ object AlarmScheduler {
                     val tomorrow = day == now.date.plusDays(1)
                     val title = if (tomorrow) "Planned skips tomorrow" else "Planned skips · $day"
                     val body = if (tomorrow) Copy.plannedSkip(names, voice, day.toString()) else "Your plan for $day: $names."
-                    Notifier.alert(context, id, title, body, "plan", R.drawable.campus_planned_skip)
+                    Notifier.alert(context, id, title, body, "plan", WidgetArt.plannedSkip().resolve(context))
                 }
             }
         }
@@ -165,7 +165,7 @@ object AlarmScheduler {
                 Notifier.alert(
                     context, "threshold:$courseId".hashCode(), code,
                     Copy.courseAlert(code, s, derived.data.humor),
-                    "course/$courseId", CampusScene.course(s),
+                    "course/$courseId", WidgetArt.course(s).resolve(context),
                 )
             }
             edit.putString(courseId, now.name)

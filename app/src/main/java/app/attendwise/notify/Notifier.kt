@@ -13,6 +13,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.attendwise.R
+import app.attendwise.studio.WidgetArt
+import app.attendwise.studio.WidgetArt.resolve
 import app.attendwise.domain.model.ClassKey
 import app.attendwise.domain.model.MarkStatus
 import app.attendwise.ui.MainActivity
@@ -95,7 +97,7 @@ object Notifier {
     fun markPrompt(context: Context, id: Int, title: String, text: String, key: ClassKey, end: LocalTime) {
         post(
             context, id,
-            base(context, CH_MARKS, title, text, R.drawable.campus_mark_due)
+            base(context, CH_MARKS, title, text, WidgetArt.markDue().resolve(context))
                 .setContentIntent(openApp(context, "today"))
                 .addAction(0, "Present", markAction(context, id, key, end, MarkStatus.PRESENT))
                 .addAction(0, "Absent", markAction(context, id, key, end, MarkStatus.ABSENT))

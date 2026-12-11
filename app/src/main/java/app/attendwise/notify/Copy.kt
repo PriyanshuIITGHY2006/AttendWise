@@ -31,7 +31,7 @@ object Copy {
     fun markPrompt(course: String, voice: String, seed: String): String = when (voice) {
         "plain" -> "$course just ended. Were you there?"
         "kuchupuchu" -> pick(listOf("$course khatam. Gaye the? Ek tap mein mark kar lo.", "$course ka register khula hai. Present ya absent?"), seed)
-        else -> pick(listOf("Roll call, after the fact. How did $course go?", "Folio left one box open for $course. Were you there?"), seed)
+        else -> pick(listOf("Roll call, after the fact. How did $course go?", "One box left open for $course. Were you there?"), seed)
     }
 
     fun courseAlert(code: String, stats: AttendanceStats, voice: String): String {
@@ -43,7 +43,7 @@ object Copy {
             stats.strictNoSkip -> "Never skip is enabled for this course."
             stats.belowThreshold && needed != null && needed <= future -> when (voice) {
                 "kuchupuchu" -> "Target ke liye agle $needed attend karo."
-                "roast" -> "Folio did the maths: attend the next $needed."
+                "roast" -> "The maths says attend the next $needed. The maths is rarely wrong."
                 else -> "Attend the next $needed to reach the target."
             }
             stats.belowThreshold -> "Review the remaining classes and outstanding marks."
@@ -113,7 +113,7 @@ object Copy {
             )
             else -> pick(
                 listOf(
-                    "$count $n still unmarked. Folio counted twice.",
+                    "$count $n still unmarked. The app counted twice to be sure.",
                     "$count unmarked $n sitting there. The register is still open.",
                     "Your attendance has $count unsolved mysteries. Handle it.",
                 ),
