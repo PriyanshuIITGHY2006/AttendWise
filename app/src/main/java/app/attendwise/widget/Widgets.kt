@@ -149,6 +149,8 @@ private fun statusLine(s: AttendanceStats): String = when {
 // Today -------------------------------------------------------------------------
 
 class TodayWidget : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val d = Widgets.derived(context)
         provideContent {
@@ -313,10 +315,16 @@ private fun countdown(d: Duration, date: LocalDate, today: LocalDate): String {
 // Course ring -------------------------------------------------------------------------
 
 class CourseRingWidget : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val d = Widgets.derived(context)
-        val widgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        val chosen = CourseRingConfigActivity.courseFor(context, widgetId)
+        // getAppWidgetId can throw right after a widget is placed, before the system
+        // has the GlanceId <-> appWidgetId mapping ready. Never let that take down the
+        // whole widget: fall back to the auto-picked course instead of the saved one.
+        val chosen = runCatching { GlanceAppWidgetManager(context).getAppWidgetId(id) }
+            .getOrNull()
+            ?.let { CourseRingConfigActivity.courseFor(context, it) }
         provideContent {
             if (d == null || d.stats.isEmpty()) {
                 Empty(context, "Add courses in AttendWise.")
@@ -341,6 +349,8 @@ class CourseRingWidget : GlanceAppWidget() {
 // Can I bunk today? -------------------------------------------------------------------------
 
 class BunkWidget : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val d = Widgets.derived(context)
         provideContent {
@@ -366,6 +376,8 @@ class BunkWidget : GlanceAppWidget() {
 // Needs attention ----------------------------------------------------------------------------
 
 class DangerWidget : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val d = Widgets.derived(context)
         provideContent {
